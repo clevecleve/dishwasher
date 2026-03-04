@@ -21,7 +21,7 @@ const config = {
   fromNumber: process.env.FROM_NUMBER || '+61400000000',
 
   // Your deployed site URL (included in SMS so recipients can tap to change status)
-  siteUrl: process.env.SITE_URL || 'https://your-site.netlify.app',
+  siteUrl: process.env.SITE_URL || 'https://dishwasher-status.netlify.app',
 
   // Numbers to notify. Each entry can be:
   //   { to: '+61411111111' }              → SMS

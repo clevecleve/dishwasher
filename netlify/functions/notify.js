@@ -5,7 +5,7 @@ import twilio from 'twilio';
 const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID;
 const TWILIO_AUTH_TOKEN  = process.env.TWILIO_AUTH_TOKEN;
 const FROM_NUMBER        = process.env.FROM_NUMBER;   // e.g. '+61400000000' or 'whatsapp:+14155238886'
-const SITE_URL           = process.env.SITE_URL || 'https://your-site.netlify.app';
+const SITE_URL           = process.env.SITE_URL || 'https://dishwasher-status.netlify.app';
 
 // Comma-separated list of numbers to notify, e.g.:
 //   RECIPIENTS=+61411111111,whatsapp:+61422222222
