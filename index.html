@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dishwasher</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --clean: #22c55e;
+      --clean-dark: #16a34a;
+      --clean-bg: #f0fdf4;
+      --dirty: #f97316;
+      --dirty-dark: #ea580c;
+      --dirty-bg: #fff7ed;
+      --transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: var(--dirty-bg);
+      transition: background var(--transition);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.clean {
+      background: var(--clean-bg);
+    }
+
+    .status-label {
+      font-size: clamp(3rem, 15vw, 9rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--dirty-dark);
+      transition: color var(--transition);
+      margin-bottom: clamp(2rem, 6vw, 4rem);
+      text-transform: uppercase;
+    }
+
+    body.clean .status-label {
+      color: var(--clean-dark);
+    }
+
+    /* Toggle track */
+    .toggle-wrap {
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toggle {
+      appearance: none;
+      -webkit-appearance: none;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    .track {
+      width: clamp(200px, 55vw, 480px);
+      height: clamp(100px, 27.5vw, 240px);
+      border-radius: 9999px;
+      background: var(--dirty);
+      transition: background var(--transition), box-shadow var(--transition);
+      position: relative;
+      box-shadow: 0 8px 40px rgba(249, 115, 22, 0.5), inset 0 2px 4px rgba(0,0,0,0.15);
+    }
+
+    body.clean .track {
+      background: var(--clean);
+      box-shadow: 0 8px 40px rgba(34, 197, 94, 0.5), inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .thumb {
+      position: absolute;
+      top: 50%;
+      left: clamp(8px, 2vw, 16px);
+      transform: translateY(-50%);
+      width: clamp(80px, 22vw, 200px);
+      height: clamp(80px, 22vw, 200px);
+      border-radius: 50%;
+      background: white;
+      transition: transform var(--transition), left var(--transition), box-shadow var(--transition);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.clean .thumb {
+      left: calc(100% - clamp(80px, 22vw, 200px) - clamp(8px, 2vw, 16px));
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    .thumb-icon {
+      font-size: clamp(2rem, 8vw, 5.5rem);
+      line-height: 1;
+      transition: transform 0.3s ease;
+    }
+
+    .toggle-wrap:active .thumb {
+      transform: translateY(-50%) scale(0.93);
+    }
+
+    /* Sublabel */
+    .sublabel {
+      margin-top: clamp(1.5rem, 4vw, 2.5rem);
+      font-size: clamp(0.85rem, 2.5vw, 1.2rem);
+      font-weight: 500;
+      color: var(--dirty-dark);
+      opacity: 0.6;
+      transition: color var(--transition);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    body.clean .sublabel {
+      color: var(--clean-dark);
+    }
+
+    /* Notification toast */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(120%);
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="status-label" id="statusLabel">Dirty</div>
+
+  <label class="toggle-wrap" aria-label="Toggle dishwasher status">
+    <input type="checkbox" class="toggle" id="toggle" role="switch">
+    <div class="track">
+      <div class="thumb">
+        <span class="thumb-icon" id="thumbIcon">🍽️</span>
+      </div>
+    </div>
+  </label>
+
+  <div class="sublabel" id="sublabel">tap to mark as clean</div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const toggle = document.getElementById('toggle');
+    const body = document.body;
+    const statusLabel = document.getElementById('statusLabel');
+    const sublabel = document.getElementById('sublabel');
+    const thumbIcon = document.getElementById('thumbIcon');
+    const toast = document.getElementById('toast');
+
+    // Load persisted state
+    const saved = localStorage.getItem('dishwasher');
+    let isClean = saved === 'clean';
+
+    function applyState(clean, animate) {
+      if (clean) {
+        body.classList.add('clean');
+        statusLabel.textContent = 'Clean';
+        sublabel.textContent = 'tap to mark as dirty';
+        thumbIcon.textContent = '✨';
+        toggle.checked = true;
+      } else {
+        body.classList.remove('clean');
+        statusLabel.textContent = 'Dirty';
+        sublabel.textContent = 'tap to mark as clean';
+        thumbIcon.textContent = '🍽️';
+        toggle.checked = false;
+      }
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    async function notifyServer(status) {
+      // Works for both Netlify (/.netlify/functions/notify) and local server (/notify)
+      const url = window.location.hostname === 'localhost'
+        ? '/notify'
+        : '/.netlify/functions/notify';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+          showToast('Notifications sent');
+        } else {
+          showToast('Notification failed');
+        }
+      } catch {
+        // Server not running — silent fail
+      }
+    }
+
+    toggle.addEventListener('change', () => {
+      isClean = toggle.checked;
+      localStorage.setItem('dishwasher', isClean ? 'clean' : 'dirty');
+      applyState(isClean, true);
+      notifyServer(isClean ? 'clean' : 'dirty');
+    });
+
+    applyState(isClean, false);
+  </script>
+</body>
+</html>
